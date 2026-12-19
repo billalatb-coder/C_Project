@@ -1,0 +1,9 @@
+# Compiled object files and executables
+*.o
+*.out
+*.exe
+a.out
+
+# IDE / Editor folders
+.vscode/
+.idea/
