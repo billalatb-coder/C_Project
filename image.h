@@ -1,0 +1,22 @@
+#ifndef IMAGE_H
+#define IMAGE_H
+
+typedef struct
+{
+    int R;
+    int G;
+    int B;
+} pixel;
+
+typedef struct
+{
+    int largeur;
+    int hauteur;
+    int maxval;
+    pixel *pixels; // tableau de pixels de frome R0 G0 B0 R1 G1 B1 R2 G2 B2 ...
+} image;
+
+image lire_image(const char *nom_fichier);
+
+
+#endif
