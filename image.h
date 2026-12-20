@@ -16,7 +16,7 @@ typedef struct
     pixel *pixels; // tableau de pixels de frome R0 G0 B0 R1 G1 B1 R2 G2 B2 ...
 } image;
 
-image lire_image(const char *nom_fichier);
-
+image lire_image(const char *nom_fichier); // Charger une image dans la memoire
+image recadrer_4_3(image img);             // recadrer l'image au format 4:3 et retourner la nouvelle image recadre
 
 #endif

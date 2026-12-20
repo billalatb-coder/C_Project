@@ -56,3 +56,53 @@ image lire_image(const char *nom_fichier)
     fclose(fichier);
     return img;
 }
+
+/******************************************************* */
+
+image recadrer_4_3(image img)
+{
+    image img_rec;
+
+    int l = img.largeur;
+    int h = img.hauteur;
+    int l_rec = l;
+    int h_rec = h;
+    int gauche = 0, haut = 0;
+
+    if (3 * l > 4 * h) // trop large
+    {
+        l_rec = (4 * h) / 3; // nouvelle largeur
+        gauche = (l - l_rec) / 2;
+    }
+    else
+    {
+        h_rec = (3 * l) / 4; // nouvelle hauteur
+        haut = (h - h_rec) / 2;
+    }
+
+    img_rec.largeur = l_rec;
+    img_rec.hauteur = h_rec;
+    img_rec.maxval = img.maxval;
+
+    int indice_source;
+    int indice_dest;
+
+    img_rec.pixels = malloc(l_rec * h_rec * sizeof(pixel));
+    if (img_rec.pixels == NULL)
+    {
+        perror("Erreur allocation mémoire");
+        exit(EXIT_FAILURE);
+    }
+
+    for (int i = 0; i < h_rec; i++)
+    {
+        for (int j = 0; j < l_rec; j++)
+        {
+            indice_source = (i + haut) * l + (gauche + j);
+            indice_dest = i * l_rec + j;
+            img_rec.pixels[indice_dest] = img.pixels[indice_source];
+        }
+    }
+
+    return img_rec;
+}
