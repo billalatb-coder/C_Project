@@ -106,3 +106,39 @@ image recadrer_4_3(image img)
 
     return img_rec;
 }
+
+/******************************************************************** */
+
+image redimensionner_image(image img)
+{
+    image img_redim;
+    img_redim.hauteur = 768;
+    img_redim.largeur = 1024;
+    img_redim.maxval = img.maxval;
+
+    img_redim.pixels = malloc(1024 * 768 * sizeof(pixel));
+
+    if (img_redim.pixels == NULL)
+    {
+        perror("Erreur allocation memoire!\n");
+        exit(EXIT_FAILURE);
+    }
+
+    int indice_source, i_source, j_source, indice_destination;
+
+    for (int i = 0; i < 768; i++)
+    {
+        for (int j = 0; j < 1024; j++)
+        {
+            indice_destination = i * 1024 + j;
+
+            i_source = (i * img.hauteur) / 768;
+            j_source = (j * img.largeur) / 1024;
+            indice_source = i_source * img.largeur + j_source;
+
+            img_redim.pixels[indice_destination] = img.pixels[indice_source];
+        }
+    }
+
+    return img_redim;
+}
