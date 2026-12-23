@@ -142,3 +142,35 @@ image redimensionner_image(image img)
 
     return img_redim;
 }
+/*********************************************** */
+
+void ecrire_ppm(image img, const char *nom_fichier)
+{
+    FILE *f = fopen(nom_fichier, "w");
+
+    if (f == NULL)
+    {
+        perror("Erreur ouverture fichier");
+        exit(EXIT_FAILURE);
+    }
+
+    fprintf(f, "P3\n");
+    fprintf(f, "%d %d\n", img.largeur, img.hauteur);
+    fprintf(f, "%d\n", img.maxval);
+
+    for (int i = 0; i < img.hauteur; i++)
+    {
+        for (int j = 0; j < img.largeur; j++)
+        {
+            int indice = i * img.largeur + j;
+
+            fprintf(f, "%d %d %d ",
+                    img.pixels[indice].R,
+                    img.pixels[indice].G,
+                    img.pixels[indice].B);
+        }
+        fprintf(f, "\n");
+    }
+
+    fclose(f);
+}

@@ -19,4 +19,5 @@ typedef struct
 image lire_image(const char *nom_fichier); // Charger une image dans la memoire
 image recadrer_4_3(image img);             // recadrer l'image au format 4:3 et retourner la nouvelle image recadre
 image redimensionner_image(image img);     // transformer l’image en format 1024 × 768
+void ecrire_ppm(image img, const char *nom_fichier);
 #endif
