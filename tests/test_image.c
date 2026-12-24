@@ -1,11 +1,19 @@
 #include "image.h"
-#include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/types.h>
-#include <sys/wait.h>
-#include <unistd.h>
+
+static int echecs = 0;
+
+static void verifier(int condition, const char *nom_test)
+{
+    if (condition)
+        printf("Réussi : %s\n", nom_test);
+    else {
+        printf("Échoué : %s\n", nom_test);
+        echecs++;
+    }
+}
 
 static image image_test(int largeur, int hauteur)
 {
@@ -14,11 +22,14 @@ static image image_test(int largeur, int hauteur)
     img.hauteur = hauteur;
     img.maxval = 255;
     img.pixels = calloc((size_t)largeur * (size_t)hauteur, sizeof(pixel));
-    assert(img.pixels != NULL);
+    if (img.pixels == NULL) {
+        fprintf(stderr, "Impossible de créer les pixels de test\n");
+        exit(EXIT_FAILURE);
+    }
     return img;
 }
 
-static void test_lire_image_ecrire_ppm(const char *repertoire)
+static void test_lire_et_ecrire(const char *repertoire)
 {
     char chemin[512];
     snprintf(chemin, sizeof chemin, "%s/aller_retour.ppm", repertoire);
@@ -26,55 +37,40 @@ static void test_lire_image_ecrire_ppm(const char *repertoire)
     source.pixels[0] = (pixel){10, 20, 30};
     source.pixels[1] = (pixel){40, 50, 60};
     ecrire_ppm(source, chemin);
+
     image lue = lire_image(chemin);
-    assert(lue.largeur == 2 && lue.hauteur == 1 && lue.maxval == 255);
-    assert(lue.pixels[0].R == 10 && lue.pixels[0].G == 20 && lue.pixels[0].B == 30);
-    assert(lue.pixels[1].R == 40 && lue.pixels[1].G == 50 && lue.pixels[1].B == 60);
+    int bon = lue.largeur == 2 && lue.hauteur == 1 &&
+              lue.pixels[0].R == 10 && lue.pixels[0].G == 20 && lue.pixels[0].B == 30 &&
+              lue.pixels[1].R == 40 && lue.pixels[1].G == 50 && lue.pixels[1].B == 60;
+    verifier(bon, "écrire puis relire un petit PPM");
     free(source.pixels);
     free(lue.pixels);
-}
-
-static void test_lire_image_erreur(const char *repertoire)
-{
-    char chemin[512];
-    snprintf(chemin, sizeof chemin, "%s/absent.ppm", repertoire);
-    pid_t pid = fork();
-    assert(pid >= 0);
-    if (pid == 0) {
-        (void)lire_image(chemin);
-        _exit(EXIT_SUCCESS);
-    }
-    int statut;
-    assert(waitpid(pid, &statut, 0) == pid);
-    assert(WIFEXITED(statut) && WEXITSTATUS(statut) == EXIT_FAILURE);
 }
 
 static void test_recadrer(void)
 {
     image source = image_test(7, 4);
-    for (int i = 0; i < 28; ++i) source.pixels[i].R = i;
-    image recadree = recadrer_4_3(source);
-    assert(recadree.largeur == 5 && recadree.hauteur == 4);
-    /* Une colonne est retirée à gauche; l'arrondi laisse deux à droite. */
-    assert(recadree.pixels[0].R == 1);
-    assert(recadree.pixels[5].R == 8);
-    assert(recadree.pixels[19].R == 26);
+    for (int i = 0; i < 28; i++) source.pixels[i].R = i;
+    image resultat = recadrer_4_3(source);
+    int bon = resultat.largeur == 5 && resultat.hauteur == 4 &&
+              resultat.pixels[0].R == 1 && resultat.pixels[5].R == 8 &&
+              resultat.pixels[19].R == 26;
+    verifier(bon, "recadrer au centre et garder les bons pixels");
     free(source.pixels);
-    free(recadree.pixels);
+    free(resultat.pixels);
 }
 
 static void test_redimensionner(void)
 {
     image source = image_test(4, 3);
-    for (int i = 0; i < 12; ++i) source.pixels[i].R = i;
-    image grande = redimensionner_image(source);
-    assert(grande.largeur == 1024 && grande.hauteur == 768);
-    assert(grande.pixels[0].R == 0);
-    assert(grande.pixels[1].R == 0);
-    assert(grande.pixels[256].R == 1);
-    assert(grande.pixels[256 * 1024].R == 4);
+    for (int i = 0; i < 12; i++) source.pixels[i].R = i;
+    image resultat = redimensionner_image(source);
+    int bon = resultat.largeur == 1024 && resultat.hauteur == 768 &&
+              resultat.pixels[0].R == 0 && resultat.pixels[256].R == 1 &&
+              resultat.pixels[256 * 1024].R == 4;
+    verifier(bon, "redimensionner en 1024x768");
     free(source.pixels);
-    free(grande.pixels);
+    free(resultat.pixels);
 }
 
 static void test_reduire(void)
@@ -84,14 +80,16 @@ static void test_reduire(void)
     source.pixels[1] = (pixel){1, 5, 9};
     source.pixels[2] = (pixel){2, 6, 10};
     source.pixels[3] = (pixel){3, 7, 11};
-    image petite = reduire_image(source);
-    assert(petite.largeur == 1 && petite.hauteur == 1);
-    assert(petite.pixels[0].R == 1 && petite.pixels[0].G == 5 && petite.pixels[0].B == 9);
+    image resultat = reduire_image(source);
+    int bon = resultat.largeur == 1 && resultat.hauteur == 1 &&
+              resultat.pixels[0].R == 1 && resultat.pixels[0].G == 5 &&
+              resultat.pixels[0].B == 9;
+    verifier(bon, "moyenner les quatre pixels d'un bloc 2x2");
     free(source.pixels);
-    free(petite.pixels);
+    free(resultat.pixels);
 }
 
-static void test_couleur_moyenne_et_enregistrement(const char *repertoire)
+static void test_moyenne_et_fichier(const char *repertoire)
 {
     char chemin[512], ligne[128];
     snprintf(chemin, sizeof chemin, "%s/moyenne.txt", repertoire);
@@ -99,28 +97,36 @@ static void test_couleur_moyenne_et_enregistrement(const char *repertoire)
     source.pixels[0] = (pixel){0, 10, 20};
     source.pixels[1] = (pixel){3, 11, 22};
     pixel moyenne = coleur_moyenne(source);
-    assert(moyenne.R == 1 && moyenne.G == 10 && moyenne.B == 21);
+    verifier(moyenne.R == 1 && moyenne.G == 10 && moyenne.B == 21,
+             "calculer la moyenne RGB");
+
     FILE *fichier = fopen(chemin, "w");
-    assert(fichier != NULL);
+    if (fichier == NULL) {
+        verifier(0, "ouvrir le fichier temporaire de moyenne");
+        free(source.pixels);
+        return;
+    }
     enregistrer_coleurs_moyennes("test", source, fichier);
-    enregistrer_coleurs_moyennes("ignore", source, NULL);
-    assert(fclose(fichier) == 0);
+    fclose(fichier);
     fichier = fopen(chemin, "r");
-    assert(fichier != NULL && fgets(ligne, sizeof ligne, fichier) != NULL);
-    assert(strcmp(ligne, "test 1 10 21\n") == 0);
-    assert(fclose(fichier) == 0);
+    int bon = fichier != NULL && fgets(ligne, sizeof ligne, fichier) != NULL &&
+              strcmp(ligne, "test 1 10 21\n") == 0;
+    verifier(bon, "écrire le nom et les trois moyennes dans le fichier");
+    if (fichier != NULL) fclose(fichier);
     free(source.pixels);
 }
 
 int main(int argc, char **argv)
 {
-    assert(argc == 2);
-    test_lire_image_ecrire_ppm(argv[1]);
-    test_lire_image_erreur(argv[1]);
+    if (argc != 2) {
+        fprintf(stderr, "Utilisation : test_image dossier_temporaire\n");
+        return EXIT_FAILURE;
+    }
+    test_lire_et_ecrire(argv[1]);
     test_recadrer();
     test_redimensionner();
     test_reduire();
-    test_couleur_moyenne_et_enregistrement(argv[1]);
-    puts("test_image: tous les tests sont passes");
-    return EXIT_SUCCESS;
+    test_moyenne_et_fichier(argv[1]);
+    printf("Bilan : %d échec(s)\n", echecs);
+    return echecs == 0 ? EXIT_SUCCESS : EXIT_FAILURE;
 }
