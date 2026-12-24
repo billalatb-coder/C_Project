@@ -19,7 +19,6 @@ int main()
     creer_dossier();
     convertir_ppm();
     traiter_images();
-
     return 0;
 }
 
@@ -92,6 +91,16 @@ void traiter_images()
     image temp_img; // pour liberer l'ancienne aloccation de memoire a chaque traitement
     char *extension;
 
+    sprintf(commande, "%s/IMAGES/pixels-images.liste", chemin_projet);
+    FILE *f = fopen(commande, "w");
+
+    if (f == NULL)
+    {
+        perror("Erreur ouverture pixels-images.liste");
+        closedir(dossier);
+        exit(EXIT_FAILURE);
+    }
+
     while ((entree = readdir(dossier)) != NULL)
     {
         if ((strcmp(entree->d_name, ".") == 0) || (strcmp(entree->d_name, "..") == 0))
@@ -105,11 +114,14 @@ void traiter_images()
         {
             continue;
         }
+        /*******************Rcadrer en format 4:3************************/
 
         sprintf(commande, "%s/BASE_PPM/%s", chemin_projet, entree->d_name);
         img = lire_image(commande);   // Charger l'image dans la memoire
         temp_img = recadrer_4_3(img); // recadrer l'image est garder le resultat dans temp
         free(img.pixels);             // liberer les pixels d l'image originale
+
+        /*********************Transformer en 1024x768******************************** */
 
         img = temp_img;
         temp_img = redimensionner_image(img); // transformer en fromat 1024x768
@@ -119,6 +131,7 @@ void traiter_images()
         sprintf(commande, "%s/1024x768/%s", chemin_projet, entree->d_name);
         ecrire_ppm(img, commande);
 
+        /*****************************reduire de 1024x768.....4x3****************** */
         for (int k = 0; k < 8; k++)
         {
             temp_img = reduire_image(img);
@@ -127,8 +140,21 @@ void traiter_images()
             sprintf(commande, "%s/%dx%d/%s", chemin_projet, img.largeur, img.hauteur, entree->d_name);
             ecrire_ppm(img, commande);
         }
+
+        /*********************stocker les nom et les coleurs moyennes dans pixels-images************ */
+
+        // retirer l'extension
+        char nom[256];
+        strcpy(nom, entree->d_name);
+        extension = strrchr(nom, '.');
+        if (extension != NULL)
+        {
+            *extension = '\0';
+        }
+
+        enregistrer_coleurs_moyennes(nom, img, f);
         free(img.pixels);
     }
-
+    fclose(f);
     closedir(dossier);
 }

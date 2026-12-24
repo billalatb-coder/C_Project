@@ -211,3 +211,44 @@ image reduire_image(image img)
 
     return img_redui;
 }
+
+/*************************************************************************************** */
+
+pixel coleur_moyenne(image img)
+{
+    int r_moy, g_moy, b_moy;
+    r_moy = g_moy = b_moy = 0;
+    int taille = img.hauteur * img.largeur;
+    pixel p;
+
+    for (int i = 0; i < taille; i++)
+    {
+        r_moy = r_moy + img.pixels[i].R;
+        g_moy = g_moy + img.pixels[i].G;
+        b_moy = b_moy + img.pixels[i].B;
+    }
+    r_moy = r_moy / taille;
+    g_moy = g_moy / taille;
+    b_moy = b_moy / taille;
+
+    p.R = r_moy;
+    p.G = g_moy;
+    p.B = b_moy;
+
+    return p;
+}
+
+/******************************************************************************** */
+
+void enregistrer_coleurs_moyennes(const char *nom, image img, FILE *fichier)
+{
+    if (fichier == NULL)
+    {
+        return;
+    }
+
+    pixel p;
+    p = coleur_moyenne(img);
+
+    fprintf(fichier, "%s %d %d %d\n", nom, p.R, p.G, p.B);
+}
