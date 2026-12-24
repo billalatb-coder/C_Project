@@ -6,12 +6,43 @@
 #include <string.h>
 #include "image.h"
 
-const char *chemin_projet = "/home/billalatb/Desktop/IN316_BILLAL_ATBATA"; // Changer selon le chemin de projet dans votre PC
+const char *chemin_projet = "."; // ou un chemin de votre choix selon votre machine
 
 char commande[1024];
-void creer_dossier(); // Creation de base_ppm et tout les dossiers 1024x768..4x3
-void convertir_ppm(); // conversion de tout les images en format ppm
-void traiter_images();
+/*
+ * creer_dossier : crée BASE_PPM et les neuf dossiers de résolution.
+ * Arguments/retour : aucun.
+ * Effets : crée des dossiers sous chemin_projet; les erreurs de mkdir ne sont
+ * pas vérifiées (un dossier déjà existant est accepté).
+ * Précondition : chemin_projet désigne un dossier accessible en écriture.
+ * Test : appeler dans un répertoire temporaire et vérifier les dix dossiers.
+ */
+void creer_dossier(void);
+
+/*
+ * convertir_ppm : convertit chaque entrée avec extension de IMAGES/BASE en
+ * PPM dans BASE_PPM à l'aide de la commande ImageMagick magick.
+ * Arguments/retour : aucun.
+ * Effets : lit IMAGES/BASE, lance un processus shell et crée/écrase des PPM.
+ * En cas d'échec d'opendir, affiche perror et revient; les erreurs de magick
+ * sont signalées sur stderr mais ne terminent pas la fonction.
+ * Précondition : BASE_PPM existe et ImageMagick est installé.
+ * Test : fournir une petite image temporaire et vérifier le PPM converti.
+ */
+void convertir_ppm(void);
+
+/*
+ * traiter_images : traite les PPM de BASE_PPM, écrit les neuf résolutions et
+ * remplace IMAGES/pixels-images.liste avec le nom et la moyenne RGB.
+ * Arguments/retour : aucun.
+ * Effets : lit et écrit des fichiers, alloue/libère les tableaux de pixels;
+ * appelle exit(EXIT_FAILURE) si BASE_PPM ou la liste ne peut pas être ouverte.
+ * Précondition : les dossiers de sortie existent et contiennent des chemins
+ * accessibles en écriture; les entrées sont des PPM P3 valides.
+ * Test : placer un petit P3 temporaire en entrée et contrôler neuf dimensions
+ * et la ligne produite dans pixels-images.liste.
+ */
+void traiter_images(void);
 /*********************main**************************************************** */
 
 int main()
@@ -68,7 +99,10 @@ void convertir_ppm()
             }
             strcpy(extension, ".ppm");
             sprintf(commande, "magick \"%s/IMAGES/BASE/%s\" -compress none \"%s/BASE_PPM/%s\"", chemin_projet, nom_fichier, chemin_projet, nom_ppm);
-            system(commande);
+            if (system(commande) != 0)
+            {
+                fprintf(stderr, "Echec de conversion de %s\n", nom_fichier);
+            }
         }
     }
     closedir(dossier);
