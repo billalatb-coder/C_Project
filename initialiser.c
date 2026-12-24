@@ -91,6 +91,7 @@ void traiter_images()
     image img;
     image temp_img; // pour liberer l'ancienne aloccation de memoire a chaque traitement
     char *extension;
+
     while ((entree = readdir(dossier)) != NULL)
     {
         if ((strcmp(entree->d_name, ".") == 0) || (strcmp(entree->d_name, "..") == 0))
@@ -118,7 +119,16 @@ void traiter_images()
         sprintf(commande, "%s/1024x768/%s", chemin_projet, entree->d_name);
         ecrire_ppm(img, commande);
 
+        for (int k = 0; k < 8; k++)
+        {
+            temp_img = reduire_image(img);
+            free(img.pixels);
+            img = temp_img;
+            sprintf(commande, "%s/%dx%d/%s", chemin_projet, img.largeur, img.hauteur, entree->d_name);
+            ecrire_ppm(img, commande);
+        }
         free(img.pixels);
     }
+
     closedir(dossier);
 }

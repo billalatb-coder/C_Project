@@ -174,3 +174,40 @@ void ecrire_ppm(image img, const char *nom_fichier)
 
     fclose(f);
 }
+
+/************************************************************ */
+image reduire_image(image img)
+{
+    image img_redui;
+
+    int h = img_redui.hauteur = img.hauteur / 2;
+    int l = img_redui.largeur = img.largeur / 2;
+    img_redui.maxval = img.maxval;
+
+    img_redui.pixels = malloc(h * l * sizeof(pixel));
+
+    if (img_redui.pixels == NULL)
+    {
+        perror("Erreur allocation!\n");
+        exit(EXIT_FAILURE);
+    }
+
+    pixel p1, p2, p3, p4;
+
+    for (int i = 0; i < h; i++)
+    {
+        for (int j = 0; j < l; j++)
+        {
+            p1 = img.pixels[2 * i * 2 * l + 2 * j];
+            p2 = img.pixels[(2 * i + 1) * l * 2 + 2 * j];
+            p3 = img.pixels[2 * i * l * 2 + (2 * j + 1)];
+            p4 = img.pixels[(2 * i + 1) * 2 * l + (2 * j + 1)];
+
+            img_redui.pixels[i * l + j].R = (p1.R + p2.R + p3.R + p4.R) / 4;
+            img_redui.pixels[i * l + j].G = (p1.G + p2.G + p3.G + p4.G) / 4;
+            img_redui.pixels[i * l + j].B = (p1.B + p2.B + p3.B + p4.B) / 4;
+        }
+    }
+
+    return img_redui;
+}
