@@ -10,5 +10,6 @@ typedef struct
 } image_reference;
 
 image_reference *charger_references(const char *nom_fichier, int *nb_references);
+pixel couleur_bloc(image img, int x, int y);
 
 #endif

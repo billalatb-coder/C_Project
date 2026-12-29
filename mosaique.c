@@ -84,3 +84,30 @@ image_reference *charger_references(const char *nom_fichier, int *nb_references)
 
     return tab_ref;
 }
+
+/*********************************************************************************** */
+
+pixel couleur_bloc(image img, int x, int y)
+{
+    int somme_r, somme_g, somme_b, indice;
+    somme_r = somme_g = somme_b = 0;
+
+    for (int i = y; i < y + 3; i++)
+    {
+        for (int j = x; j < x + 4; j++)
+        {
+            indice = i * img.largeur + j;
+            somme_r = somme_r + img.pixels[indice].R;
+            somme_g = somme_g + img.pixels[indice].G;
+            somme_b = somme_b + img.pixels[indice].B;
+        }
+    }
+
+    pixel p;
+
+    p.R = somme_r / 12;
+    p.G = somme_g / 12;
+    p.B = somme_b / 12;
+
+    return p;
+} /*************************************************************** */
