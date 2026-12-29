@@ -148,3 +148,55 @@ int trouver_reference_proche(pixel couleur, image_reference references[], int nb
         return indice_ref;
     }
 }
+
+/******************************************************************************************* */
+
+int **creer_mosaique(image img, image_reference references[], int nb_references)
+{
+
+    if (img.pixels == NULL || references == NULL ||
+        nb_references <= 0 || img.largeur < 4 || img.hauteur < 3)
+    {
+        return NULL;
+    }
+
+    int colones = img.largeur / 4;
+    int lignes = img.hauteur / 3;
+
+    int **mosaique;
+    // Allocation de tableau de pointeurs
+    mosaique = malloc(lignes * sizeof(int *));
+
+    if (mosaique == NULL)
+    {
+        perror("Erreur d'allocation memoire!\n");
+        return NULL;
+    }
+    // alocations des colones de matrice
+    for (int i = 0; i < lignes; i++)
+    {
+        mosaique[i] = malloc(colones * sizeof(int));
+
+        if (mosaique[i] == NULL)
+        {
+            // liberer qu'est qu'on a deja alloue
+            for (int k = 0; k < i; k++)
+            {
+                free(mosaique[k]);
+            }
+            free(mosaique);
+            return NULL;
+        }
+
+        for (int j = 0; j < colones; j++)
+        {
+            int x = j * 4;
+            int y = i * 3;
+
+            pixel p = couleur_bloc(img, x, y);
+            int indice = trouver_reference_proche(p, references, nb_references);
+            mosaique[i][j] = indice;
+        }
+    }
+    return mosaique;
+}
