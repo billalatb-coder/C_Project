@@ -110,4 +110,41 @@ pixel couleur_bloc(image img, int x, int y)
     p.B = somme_b / 12;
 
     return p;
-} /*************************************************************** */
+}
+
+/**************************************************************************************** */
+int distance_couleurs(pixel p1, pixel p2)
+{
+    int d;
+    int dr = p1.R - p2.R, dg = p1.G - p2.G, db = p1.B - p2.B;
+    // On compare les distances au carré pour eviter le calcul de la racine carree.
+    // Cela conserve le meme classement des couleurs.
+
+    d = dr * dr + dg * dg + db * db;
+
+    return d;
+}
+/************************************************************************************************ */
+
+int trouver_reference_proche(pixel couleur, image_reference references[], int nb_references)
+{
+
+    if (nb_references <= 0)
+    {
+        return -1;
+    }
+    else
+    {
+        int distance = distance_couleurs(couleur, references[0].coleur_moyenne);
+        int indice_ref = 0;
+        for (int i = 1; i < nb_references; i++)
+        {
+            if (distance_couleurs(couleur, references[i].coleur_moyenne) < distance)
+            {
+                indice_ref = i;
+                distance = distance_couleurs(couleur, references[i].coleur_moyenne);
+            }
+        }
+        return indice_ref;
+    }
+}
